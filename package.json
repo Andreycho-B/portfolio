@@ -11,6 +11,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "check": "astro check",
+    "test": "node --test \"src/**/*.test.js\"",
     "lint": "biome check .",
     "verify": "astro check && biome check . && astro build",
     "format": "biome format --write . && prettier --write \"**/*.astro\"",
