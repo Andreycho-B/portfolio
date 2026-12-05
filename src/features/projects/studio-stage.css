@@ -112,18 +112,8 @@
   animation: studio-wave-pulse 2.4s ease-in-out 0.35s infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .studio-sound-btn[data-muted="false"] .wave-inner,
-  .studio-sound-btn[data-muted="false"] .wave-outer {
-    animation: none;
-  }
-
-  .projects-lens-section[data-stage-mode="studio"] .studio-sound-btn,
-  .studio-sound-waves,
-  .studio-sound-mute,
-  .studio-entry-hint {
-    transition: none;
-  }
+.studio-entry-hint-note {
+  display: none;
 }
 
 .studio-entry-hint {
@@ -181,5 +171,27 @@
   .projects-lens-section[data-stage-mode="studio"] .studio-sound-btn {
     width: 44px;
     height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-sound-btn[data-muted="false"] .wave-inner,
+  .studio-sound-btn[data-muted="false"] .wave-outer {
+    animation: none;
+  }
+
+  .projects-lens-section[data-stage-mode="studio"] .studio-sound-btn,
+  .studio-sound-waves,
+  .studio-sound-mute,
+  .projects-lens-section[data-stage-mode="studio"] .studio-entry-hint {
+    transition: none;
+  }
+
+  .studio-entry-hint-note {
+    display: block;
+    margin-top: 5px;
+    font-size: 9.5px;
+    letter-spacing: 0.05em;
+    color: rgba(255, 255, 255, 0.62);
   }
 }
