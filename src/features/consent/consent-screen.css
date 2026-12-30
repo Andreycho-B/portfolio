@@ -43,7 +43,7 @@ html.skip-consent .consent-container {
   align-items: center;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--dur-slow) var(--ease-slow);
+  transition: opacity var(--dur-base) var(--ease-base);
 }
 .consent-prompt {
   gap: var(--space-sm);
@@ -51,6 +51,7 @@ html.skip-consent .consent-container {
 .consent-actions {
   position: absolute;
   bottom: calc(clamp(1.25rem, 4vh, 2.25rem) + env(safe-area-inset-bottom));
+  gap: 2px;
   z-index: 2;
 }
 .consent-prompt.is-revealed,

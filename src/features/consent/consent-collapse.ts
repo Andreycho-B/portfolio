@@ -19,10 +19,10 @@ export interface ConsentCollapseTargets {
 export const executeCollapseTimeline = (
   targets: ConsentCollapseTargets,
   enableSound: boolean,
+  experienceMode: "studio" | "direct" = "direct",
 ): void => {
   const { screenElement, contentElement, promptElement, actionsElement } = targets;
   const { cloudCanvas, blueBox, vignette, cursor, backdrop, cloud } = targets;
-
   const line1 = contentElement.querySelector<HTMLElement>('[data-morphic-line="1"]');
   const line2 = contentElement.querySelector<HTMLElement>('[data-morphic-line="2"]');
 
@@ -38,7 +38,7 @@ export const executeCollapseTimeline = (
       screenElement.dispatchEvent(
         new CustomEvent("consent:completed", {
           bubbles: true,
-          detail: { soundEnabled: enableSound },
+          detail: { soundEnabled: enableSound, experienceMode },
         }),
       );
       cursor.setInverted(false);
@@ -51,7 +51,7 @@ export const executeCollapseTimeline = (
       document.dispatchEvent(
         new CustomEvent("consent:reveal", {
           bubbles: true,
-          detail: { soundEnabled: enableSound },
+          detail: { soundEnabled: enableSound, experienceMode },
         }),
       );
     },

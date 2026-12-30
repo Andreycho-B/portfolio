@@ -1,16 +1,20 @@
 ---
 import MorphicText from "../../design-system/components/MorphicText.astro";
 import WelcomeBackdrop from "./WelcomeBackdrop.astro";
-import { CONSENT_KEY, CONSENT_TTL } from "./consent-storage";
+import { CONSENT_KEY, CONSENT_TTL, MODE_KEY } from "./consent-storage";
 import "./consent-screen.css";
+import "./consent-mode-selector.css";
 ---
 
-<script is:inline define:vars={{ CONSENT_KEY, CONSENT_TTL }}>
+<script is:inline define:vars={{ CONSENT_KEY, CONSENT_TTL, MODE_KEY }}>
   (() => {
     try {
       const stored = localStorage.getItem(CONSENT_KEY);
       if (stored && Date.now() - Number(stored) < CONSENT_TTL) {
         document.documentElement.classList.add("skip-consent");
+        if (localStorage.getItem(MODE_KEY) !== "studio") {
+          document.documentElement.classList.add("direct-mode");
+        }
       }
     } catch {}
   })();
@@ -24,24 +28,35 @@ import "./consent-screen.css";
       phrases={["Bienvenido", "Soy\nAndrey", "Desarrollador\nCreativo"]}
       phraseRoles={["intro", "identity", "final"]}
       as="p"
-      duration={1.5}
-      exitDelay={0.5}
+      duration={1.0}
+      exitDelay={0.25}
       mutateWord="Creativo"
     />
 
-    <div class="consent-prompt" data-consent-prompt>
+    <div class="consent-prompt is-revealed" data-consent-prompt>
       <div class="prompt-label">
         <span class="prompt-desktop">
-          Haz clic o pulsa <span class="prompt-key">[Enter]</span> para ingresar en modo ambiente
+          Haz clic o pulsa <span class="prompt-key">[Enter]</span> para ingresar
         </span>
-        <span class="prompt-mobile">Toca la pantalla para ingresar en modo ambiente</span>
+        <span class="prompt-mobile">Toca la pantalla para ingresar</span>
       </div>
     </div>
   </div>
 
-  <div class="consent-actions" data-consent-actions>
-    <button type="button" class="btn-mute-entry" data-btn-mute>
-      Ingresar sin modo ambiente
+  <div class="consent-actions is-revealed" data-consent-actions>
+    <div class="consent-mode-row">
+      <button type="button" class="btn-entry-mode btn-entry-primary" data-btn-direct>
+        Vista directa
+      </button>
+      <span class="entry-mode-sep" aria-hidden="true">
+        ·
+      </span>
+      <button type="button" class="btn-entry-mode" data-btn-studio>
+        Estudio 3D
+      </button>
+    </div>
+    <button type="button" class="btn-mute-entry" data-btn-mute aria-pressed="false">
+      Sonido [ON]
     </button>
   </div>
 </div>

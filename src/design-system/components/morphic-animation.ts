@@ -31,18 +31,33 @@ const playMorphicSequence = (nodes: MorphicNodes): void => {
   let phraseIndex = 0;
   let timerId: number | null = null;
   let coverSync: (() => void) | null = null;
+  let activeTimeline: gsap.core.Timeline | null = null;
+  let isCancelled = false;
+
+  const isConsentNode = nodes.element.closest("[data-consent-screen]") !== null;
+  const STOP_EVENTS = isConsentNode
+    ? (["astro:before-swap", "consent:collapse-start", "consent:completed"] as const)
+    : (["astro:before-swap"] as const);
 
   const cancelTimers = () => {
-    if (timerId !== null) window.clearTimeout(timerId);
+    if (isCancelled) return;
+    isCancelled = true;
+    if (timerId !== null) {
+      window.clearTimeout(timerId);
+      timerId = null;
+    }
+    activeTimeline?.kill();
+    activeTimeline = null;
     if (coverSync) {
       document.removeEventListener("welcome:backdrop-covered", coverSync);
       coverSync = null;
     }
-    document.removeEventListener("astro:before-swap", cancelTimers);
+    for (const evt of STOP_EVENTS) document.removeEventListener(evt, cancelTimers);
   };
-  document.addEventListener("astro:before-swap", cancelTimers, { once: true });
+  for (const evt of STOP_EVENTS) document.addEventListener(evt, cancelTimers, { once: true });
 
   const runIntro = () => {
+    if (isCancelled) return;
     const currentPhrase = nodes.phrases[phraseIndex] ?? "";
     const currentRole = nodes.phraseRoles[phraseIndex] ?? "";
     const isPhraseWhite = currentRole === "final";
@@ -75,7 +90,9 @@ const playMorphicSequence = (nodes: MorphicNodes): void => {
     const isLast = phraseIndex >= nodes.phrases.length - 1;
     const shouldExit = !isLast || (nodes.loop && nodes.exitDelay !== null);
 
-    const tl = createRevealTimeline(nodes, () => {
+    activeTimeline = createRevealTimeline(nodes, () => {
+      activeTimeline = null;
+      if (isCancelled) return;
       resetNodesToNeutral(nodes);
       nodes.element.dispatchEvent(
         new CustomEvent("morphic:phrase-revealed", {
@@ -93,12 +110,15 @@ const playMorphicSequence = (nodes: MorphicNodes): void => {
       }
     });
 
-    tl.delay(phraseIndex === 0 ? 0.1 + nodes.delay : 0);
+    activeTimeline.delay(phraseIndex === 0 ? 0.1 + nodes.delay : 0);
   };
 
   const runExit = () => {
+    if (isCancelled) return;
     nodes.element.style.filter = `url(#${nodes.filterId})`;
-    createExitTimeline(nodes, () => {
+    activeTimeline = createExitTimeline(nodes, () => {
+      activeTimeline = null;
+      if (isCancelled) return;
       resetNodesToNeutral(nodes);
       nodes.element.style.opacity = "0";
       const exitedIndex = phraseIndex;

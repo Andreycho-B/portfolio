@@ -4,6 +4,8 @@ import { getCursorController } from "../../design-system/components/cursor-contr
 import { initCloudCanvas } from "./cloud-controller";
 import { type ConsentCollapseTargets, executeCollapseTimeline } from "./consent-collapse";
 import {
+  type ExperienceMode,
+  getStoredExperienceMode,
   getStoredSoundPreference,
   isRecentConsent,
   saveConsentPreference,
@@ -17,23 +19,29 @@ export const initConsentScreen = (): void => {
   const contentElement = document.querySelector<HTMLElement>("[data-consent-content]");
   const promptElement = document.querySelector<HTMLElement>("[data-consent-prompt]");
   const actionsElement = document.querySelector<HTMLElement>("[data-consent-actions]");
+  const studioButton = document.querySelector<HTMLButtonElement>("[data-btn-studio]");
+  const directButton = document.querySelector<HTMLButtonElement>("[data-btn-direct]");
   const muteButton = document.querySelector<HTMLButtonElement>("[data-btn-mute]");
 
   if (!screenElement || !contentElement || !promptElement || !actionsElement) return;
 
-  const completeConsentScreen = (soundEnabled: boolean) => {
+  const completeConsentScreen = (soundEnabled: boolean, experienceMode: ExperienceMode) => {
     screenElement.style.display = "none";
     screenElement.style.pointerEvents = "none";
     screenElement.dispatchEvent(
-      new CustomEvent("consent:completed", { bubbles: true, detail: { soundEnabled } }),
+      new CustomEvent("consent:completed", {
+        bubbles: true,
+        detail: { soundEnabled, experienceMode },
+      }),
     );
   };
 
   if (document.documentElement.classList.contains("skip-consent") || isRecentConsent()) {
     getCursorController().enable();
     const soundEnabled = getStoredSoundPreference();
+    const experienceMode = getStoredExperienceMode();
     void getAudioSystem().initialize(soundEnabled);
-    completeConsentScreen(soundEnabled);
+    completeConsentScreen(soundEnabled, experienceMode);
     return;
   }
 
@@ -62,63 +70,84 @@ export const initConsentScreen = (): void => {
     backdrop,
     cloud,
   };
-  let isTransitioning = false;
-  let isRevealed = false;
+  let [isTransitioning, soundEnabled] = [false, true];
+
+  const syncMuteButton = () => {
+    if (!muteButton) return;
+    muteButton.textContent = soundEnabled ? "Sonido [ON]" : "Sonido [OFF]";
+    muteButton.setAttribute("aria-pressed", String(!soundEnabled));
+  };
+  syncMuteButton();
+
+  const isOnControls = (target: EventTarget | null): boolean =>
+    target instanceof Element &&
+    Boolean(target.closest("[data-btn-mute], [data-btn-studio], [data-btn-direct]"));
 
   const handlePointerMove = (event: PointerEvent) => {
-    if (!isRevealed || isTransitioning) return;
-    const isMute = event.target instanceof Element && event.target.closest("[data-btn-mute]");
-    if (isMute) cursor.setMuted(true);
-    else {
+    if (isTransitioning) return;
+    if (!isOnControls(event.target)) {
       cursor.setMuted(false);
       cursor.setExpanded(true, CURSOR_LABEL_CONSENT);
+      return;
     }
+    const onMute = event.target instanceof Element && event.target.closest("[data-btn-mute]");
+    cursor.setExpanded(false);
+    cursor.setMuted(Boolean(onMute) && soundEnabled);
   };
-  const handlePointerDown = () => isRevealed && !isTransitioning && cursor.setPressed(true);
+  const handlePointerDown = () => !isTransitioning && cursor.setPressed(true);
   const handlePointerUp = () => cursor.setPressed(false);
   const handleScreenClick = (event: MouseEvent) => {
-    if (!isRevealed || isTransitioning) return;
-    if (event.target instanceof Element && event.target.closest("[data-btn-mute]")) return;
-    executeGravitationalCollapse(true);
+    if (isTransitioning || isOnControls(event.target)) return;
+    executeEntry("direct");
   };
   const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === "Enter" && isRevealed && !isTransitioning) {
-      executeGravitationalCollapse(document.activeElement !== muteButton);
-    }
+    if (event.key !== "Enter" || isTransitioning) return;
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (document.activeElement === muteButton) return;
+    event.preventDefault();
+    const mode: ExperienceMode = document.activeElement === studioButton ? "studio" : "direct";
+    executeEntry(mode);
   };
-  const handleMuteEnter = () => {
-    if (isRevealed && !isTransitioning) cursor.setMuted(true);
+  const handleControlEnter = (event: PointerEvent) => {
+    if (isTransitioning) return;
+    cursor.setExpanded(false);
+    cursor.setMuted(event.currentTarget === muteButton && soundEnabled);
   };
-  const handleMuteLeave = () => {
-    if (!isRevealed || isTransitioning) return;
+  const handleControlLeave = () => {
+    if (isTransitioning) return;
     cursor.setMuted(false);
     cursor.setExpanded(true, CURSOR_LABEL_CONSENT);
   };
   const handleMuteClick = (event: MouseEvent) => {
-    if (!isRevealed || isTransitioning) return;
+    if (isTransitioning) return;
     event.stopPropagation();
-    executeGravitationalCollapse(false);
+    soundEnabled = !soundEnabled;
+    syncMuteButton();
+    cursor.setMuted(soundEnabled);
   };
-
-  const cleanupListeners = () => {
-    window.removeEventListener("keydown", handleKeyDown);
-    window.removeEventListener("pointermove", handlePointerMove);
-    window.removeEventListener("pointerdown", handlePointerDown);
-    window.removeEventListener("pointerup", handlePointerUp);
-    screenElement.removeEventListener("click", handleScreenClick);
-    muteButton?.removeEventListener("pointerenter", handleMuteEnter);
-    muteButton?.removeEventListener("pointerleave", handleMuteLeave);
-    muteButton?.removeEventListener("click", handleMuteClick);
+  const handleModeClick = (event: MouseEvent, mode: ExperienceMode) => {
+    if (isTransitioning) return;
+    event.stopPropagation();
+    executeEntry(mode);
   };
+  const controlButtons = [studioButton, directButton, muteButton].filter(
+    (btn): btn is HTMLButtonElement => btn !== null,
+  );
+  const events = new AbortController();
+  const sig = { signal: events.signal };
+  const onBackdropCovered = () => {
+    if (!isTransitioning) cursor.setInverted(true);
+  };
+  const cleanupListeners = () => events.abort();
 
-  const executeGravitationalCollapse = (enableSound: boolean) => {
+  const executeEntry = (experienceMode: ExperienceMode) => {
     if (isTransitioning) return;
     isTransitioning = true;
     cleanupListeners();
     cursor.setMuted(false);
     cursor.pulse();
-    saveConsentPreference(enableSound);
-    if (enableSound) void audio.initialize(true).then((ok) => ok && audio.playReleaseSound());
+    saveConsentPreference(soundEnabled, experienceMode);
+    if (soundEnabled) void audio.initialize(true).then((ok) => ok && audio.playReleaseSound());
     else void audio.initialize(false);
 
     if (prefersReduced) {
@@ -133,50 +162,39 @@ export const initConsentScreen = (): void => {
           cursor.setExpanded(false);
           backdrop?.destroy();
           cloud?.destroy();
-          completeConsentScreen(enableSound);
+          completeConsentScreen(soundEnabled, experienceMode);
         },
       });
       return;
     }
-    executeCollapseTimeline(collapseTargets, enableSound);
+    executeCollapseTimeline(collapseTargets, soundEnabled, experienceMode);
   };
 
-  const revealControls = () => {
-    isRevealed = true;
-    promptElement.classList.add("is-revealed");
-    actionsElement.classList.add("is-revealed");
-    cursor.enable();
-    cursor.setInverted(true);
-    cursor.setExpanded(true, CURSOR_LABEL_CONSENT);
+  cursor.enable();
+  cursor.setInverted(screenElement.dataset.backdropActive === "true" || prefersReduced);
+  cursor.setExpanded(true, CURSOR_LABEL_CONSENT);
+  document.addEventListener("welcome:backdrop-covered", onBackdropCovered, {
+    once: true,
+    signal: events.signal,
+  });
+  if (prefersReduced) backdrop?.expand();
+  window.addEventListener("pointermove", handlePointerMove, { passive: true, ...sig });
+  window.addEventListener("pointerdown", handlePointerDown, sig);
+  window.addEventListener("pointerup", handlePointerUp, sig);
+  window.addEventListener("keydown", handleKeyDown, sig);
+  screenElement.addEventListener("click", handleScreenClick, sig);
+  for (const btn of controlButtons) {
+    btn.addEventListener("pointerenter", handleControlEnter, sig);
+    btn.addEventListener("pointerleave", handleControlLeave, sig);
+  }
+  studioButton?.addEventListener("click", (e) => handleModeClick(e, "studio"), sig);
+  directButton?.addEventListener("click", (e) => handleModeClick(e, "direct"), sig);
+  muteButton?.addEventListener("click", handleMuteClick, sig);
+
+  const onBeforeSwap = () => {
+    cleanupListeners();
+    backdrop?.destroy();
+    cloud?.destroy();
   };
-
-  const morphicEl = screenElement.querySelector<HTMLElement>("[data-morphic]");
-  if (prefersReduced) {
-    backdrop?.expand();
-    revealControls();
-  } else if (morphicEl?.dataset.morphicComplete === "true") {
-    revealControls();
-  } else {
-    screenElement.addEventListener("morphic:complete", revealControls, { once: true });
-  }
-  window.addEventListener("pointermove", handlePointerMove, { passive: true });
-  window.addEventListener("pointerdown", handlePointerDown);
-  window.addEventListener("pointerup", handlePointerUp);
-  window.addEventListener("keydown", handleKeyDown);
-  screenElement.addEventListener("click", handleScreenClick);
-  if (muteButton) {
-    muteButton.addEventListener("pointerenter", handleMuteEnter);
-    muteButton.addEventListener("pointerleave", handleMuteLeave);
-    muteButton.addEventListener("click", handleMuteClick);
-  }
-
-  document.addEventListener(
-    "astro:before-swap",
-    () => {
-      cleanupListeners();
-      backdrop?.destroy();
-      cloud?.destroy();
-    },
-    { once: true },
-  );
+  document.addEventListener("astro:before-swap", onBeforeSwap, { once: true });
 };
