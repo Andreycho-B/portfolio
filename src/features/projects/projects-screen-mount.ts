@@ -1,60 +1,25 @@
 import { getAudioSystem } from "../../core/audio";
 import { getStudioTvBridge } from "../../core/tv-portal-bridge";
 import { getCursorController } from "../../design-system/components/cursor-controller";
+import {
+  type ExperienceMode,
+  getStoredExperienceMode,
+  getStoredSoundPreference,
+  saveExperienceMode,
+} from "../consent/consent-storage";
 import { initIncomingFluidWipe } from "../transitions/fluid-transition-controller";
+import { mountDirectMode, replaceDrumCanvas } from "./direct-drum-mount";
 import type { StudioSceneHandle } from "./studio.types";
 import type { StudioController } from "./studio-controller";
+import {
+  activateWebGLFallback,
+  loadStudioController,
+  loadStudioScene,
+} from "./studio-mount-loaders";
 import { createStudioPreloader, type StudioPreloaderHandle } from "./studio-preloader";
 
 let activeStudioController: StudioController | null = null;
-
-const activateWebGLFallback = (root: HTMLElement | null): void => {
-  if (!root) return;
-  root.classList.add("has-webgl-fallback");
-  const fallback = root.querySelector<HTMLElement>("[data-drum-fallback]");
-  if (!fallback) return;
-  fallback.removeAttribute("aria-hidden");
-  for (const card of fallback.querySelectorAll<HTMLAnchorElement>(".fallback-card")) {
-    card.removeAttribute("tabindex");
-  }
-};
-
-const loadStudioController = async (): Promise<typeof import("./studio-controller") | null> => {
-  try {
-    return await import("./studio-controller");
-  } catch (err) {
-    console.warn("[ProjectsMount] Studio controller load error:", err);
-    return null;
-  }
-};
-
-const loadStudioScene = async (canvas: HTMLCanvasElement): Promise<StudioSceneHandle | null> => {
-  try {
-    const { createStudioWebGLScene } = await import("./studio-webgl-scene");
-    const scene = createStudioWebGLScene(
-      canvas,
-      (err) => {
-        console.warn("[ProjectsMount] Studio WebGL fallback triggered:", err);
-        activateWebGLFallback(document.querySelector<HTMLElement>("[data-projects-section]"));
-      },
-      () => activeStudioController?.requestFrame(),
-    );
-    if (!scene) return null;
-    scene.resize(
-      canvas.clientWidth || window.innerWidth,
-      canvas.clientHeight || window.innerHeight,
-    );
-    return scene;
-  } catch (err) {
-    console.warn("[ProjectsMount] Studio WebGL load error:", err);
-    return null;
-  }
-};
-
-const nextAnimationFrame = (): Promise<void> =>
-  new Promise((resolve) => {
-    requestAnimationFrame(() => resolve());
-  });
+const nextFrame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
 
 const runConstructEntry = (
   root: HTMLElement,
@@ -64,29 +29,20 @@ const runConstructEntry = (
 ): (() => void) => {
   let cancelled = false;
   let loadedScene: StudioSceneHandle | null = null;
-
-  const cancel = (): void => {
-    cancelled = true;
-    preloader?.dispose();
-    if (loadedScene && !activeStudioController) {
-      loadedScene.dispose();
-      loadedScene = null;
-    }
-  };
+  let ownedController: StudioController | null = null;
 
   void (async () => {
-    await nextAnimationFrame();
+    await nextFrame();
     if (cancelled) return;
     const [studioScene, studioCtrlMod] = await Promise.all([
-      canvas ? loadStudioScene(canvas) : Promise.resolve(null),
-      canvas ? loadStudioController() : Promise.resolve(null),
+      canvas ? loadStudioScene(canvas, () => activeStudioController?.requestFrame()) : null,
+      canvas ? loadStudioController() : null,
     ]);
     if (cancelled) {
       studioScene?.dispose();
       return;
     }
     loadedScene = studioScene;
-
     if (!studioScene || !canvas || !studioCtrlMod) {
       studioScene?.dispose();
       loadedScene = null;
@@ -96,7 +52,6 @@ const runConstructEntry = (
       });
       return;
     }
-
     const unsub = studioScene.onLoadProgress((state) => preloader?.update(state));
     await studioScene.whenReady();
     unsub();
@@ -104,37 +59,36 @@ const runConstructEntry = (
       studioScene.dispose();
       return;
     }
-
     if (root.dataset.initialized === "true") return;
-    const controller = new studioCtrlMod.StudioController(canvas, studioScene, Boolean(preloader));
-    activeStudioController = controller;
+    ownedController = new studioCtrlMod.StudioController(canvas, studioScene, Boolean(preloader));
+    activeStudioController = ownedController;
     root.dataset.initialized = "true";
-
-    document.addEventListener(
-      "astro:before-swap",
-      () => {
-        controller.destroy();
-        activeStudioController = null;
-      },
-      { once: true },
-    );
-
     studioScene.playIntroOrbit();
     root.hidden = false;
     canvas.style.opacity = "1";
     studioScene.render();
-
     const startIntroReveal = (): void => {
-      controller.playIntroSettling(-1.2);
+      ownedController?.playIntroSettling(-1.2);
       if (soundEnabled) getAudioSystem().playProjectArrivalSound();
-      controller.requestFrame();
+      ownedController?.requestFrame();
     };
-
     if (preloader) await preloader.finishAndReveal(startIntroReveal);
     else startIntroReveal();
   })();
 
-  return cancel;
+  return () => {
+    cancelled = true;
+    preloader?.dispose();
+    if (ownedController) {
+      ownedController.destroy();
+      if (activeStudioController === ownedController) activeStudioController = null;
+      ownedController = null;
+      delete root.dataset.initialized;
+    } else if (loadedScene) {
+      loadedScene.dispose();
+      loadedScene = null;
+    }
+  };
 };
 
 export const mountProjectsScreen = (): void => {
@@ -145,54 +99,97 @@ export const mountProjectsScreen = (): void => {
   }
   const root = document.querySelector<HTMLElement>("[data-projects-section]");
   if (!root) return;
-
   const cursor = getCursorController();
   cursor.setExpanded(false);
   cursor.setPressed(false);
   cursor.setInverted(false);
   initIncomingFluidWipe();
 
-  const canvas = root.querySelector<HTMLCanvasElement>("[data-drum-canvas]");
   const preloaderEl = document.querySelector<HTMLElement>("[data-studio-preloader]");
+  const directBtn = root.querySelector<HTMLButtonElement>("[data-studio-direct-btn]");
   const consentScreen = document.querySelector<HTMLElement>("[data-consent-screen]");
   const isSkipConsent =
     !consentScreen ||
     consentScreen.style.display === "none" ||
     document.documentElement.classList.contains("skip-consent");
 
-  if (isSkipConsent) {
-    const preloader = createStudioPreloader(preloaderEl);
-    const cancelEntry = runConstructEntry(root, canvas, preloader, false);
-    document.addEventListener("astro:before-swap", cancelEntry, { once: true });
-    return;
-  }
-
   let preloader: StudioPreloaderHandle | null = null;
   let isLoadingStarted = false;
-  let cancelEntry: (() => void) | null = null;
+  let cancelActive: (() => void) | null = null;
 
-  const handleReveal = (): void => {
+  const startStudio = (canvas: HTMLCanvasElement | null, soundEnabled: boolean): void => {
+    cancelActive?.();
+    cancelActive = null;
+    document.documentElement.classList.remove("direct-mode");
+    root.dataset.stageMode = "studio";
     preloader ??= createStudioPreloader(preloaderEl);
+    cancelActive = runConstructEntry(root, canvas, preloader, soundEnabled);
+    preloader = null;
   };
+  const startDirect = (): void => {
+    cancelActive?.();
+    cancelActive = mountDirectMode({
+      root,
+      preloaderEl,
+      onSwitchToStudio: (freshCanvas, nextSound) => startStudio(freshCanvas, nextSound),
+      onFallback: () => activateWebGLFallback(root),
+    });
+  };
+  const onDirectSwitch = (event: MouseEvent): void => {
+    event.stopPropagation();
+    cursor.setMuted(false);
+    cursor.setExpanded(false);
+    cursor.pulse();
+    saveExperienceMode("direct");
+    cancelActive?.();
+    cancelActive = null;
+    replaceDrumCanvas(root);
+    startDirect();
+  };
+  const onDirectBtnEnter = (): void => {
+    cursor.setMuted(false);
+    cursor.setExpanded(false);
+  };
+  const onDirectBtnLeave = (): void => cursor.setMuted(false);
+  directBtn?.addEventListener("click", onDirectSwitch);
+  directBtn?.addEventListener("pointerenter", onDirectBtnEnter);
+  directBtn?.addEventListener("pointerleave", onDirectBtnLeave);
 
+  const teardown = (): void => {
+    directBtn?.removeEventListener("click", onDirectSwitch);
+    directBtn?.removeEventListener("pointerenter", onDirectBtnEnter);
+    directBtn?.removeEventListener("pointerleave", onDirectBtnLeave);
+    document.removeEventListener("consent:reveal", handleReveal);
+    document.removeEventListener("consent:completed", handleCompleted);
+    cancelActive?.();
+    cancelActive = null;
+    preloader?.dispose();
+    preloader = null;
+  };
+  const handleReveal = (event: Event): void => {
+    const mode = (event as CustomEvent<{ experienceMode?: ExperienceMode }>).detail?.experienceMode;
+    if (mode !== "direct") preloader ??= createStudioPreloader(preloaderEl);
+  };
   const handleCompleted = (event: Event): void => {
     if (isLoadingStarted) return;
     isLoadingStarted = true;
-    preloader ??= createStudioPreloader(preloaderEl);
-    const soundEnabled = (event as CustomEvent<{ soundEnabled?: boolean }>).detail?.soundEnabled;
-    cancelEntry = runConstructEntry(root, canvas, preloader, soundEnabled ?? false);
+    const detail = (
+      event as CustomEvent<{ soundEnabled?: boolean; experienceMode?: ExperienceMode }>
+    ).detail;
+    if ((detail?.experienceMode ?? "direct") === "direct") startDirect();
+    else {
+      startStudio(
+        root.querySelector<HTMLCanvasElement>("[data-drum-canvas]"),
+        detail?.soundEnabled ?? false,
+      );
+    }
   };
-
-  document.addEventListener("consent:reveal", handleReveal);
-  document.addEventListener("consent:completed", handleCompleted);
-  document.addEventListener(
-    "astro:before-swap",
-    () => {
-      document.removeEventListener("consent:reveal", handleReveal);
-      document.removeEventListener("consent:completed", handleCompleted);
-      if (cancelEntry) cancelEntry();
-      else preloader?.dispose();
-    },
-    { once: true },
-  );
+  if (isSkipConsent) {
+    if (getStoredExperienceMode() === "direct") startDirect();
+    else startStudio(root.querySelector("[data-drum-canvas]"), getStoredSoundPreference());
+  } else {
+    document.addEventListener("consent:reveal", handleReveal);
+    document.addEventListener("consent:completed", handleCompleted);
+  }
+  document.addEventListener("astro:before-swap", teardown, { once: true });
 };

@@ -1,7 +1,11 @@
 ---
-import { PROJECTS } from "./project-data";
+import { PROFILE } from "../../core/profile";
+import { PROJECT_COUNT, PROJECTS } from "./project-data";
 import StudioPreloader from "./StudioPreloader.astro";
 import "./projects-drum.css";
+import "./direct-drum.css";
+import "./direct-drum-responsive.css";
+import "./direct-drum-hover.css";
 ---
 
 <StudioPreloader />
@@ -13,6 +17,10 @@ import "./projects-drum.css";
   hidden
   aria-label="Proyectos seleccionados"
 >
+  <button type="button" class="studio-direct-btn" data-studio-direct-btn data-nosnippet>
+    Vista directa
+  </button>
+
   <button
     type="button"
     class="studio-sound-btn"
@@ -52,6 +60,79 @@ import "./projects-drum.css";
     <span class="studio-scroll-label-desktop">Desliza · rueda o touchpad</span>
     <span class="studio-scroll-label-touch">Desliza para explorar</span>
   </p>
+
+  <div class="direct-drum-overlay" data-direct-overlay hidden>
+    <div class="direct-drum-top">
+      <a href="/" class="direct-drum-logo" data-direct-logo aria-label="Inicio — Andrey Rondón">
+        <img src="/logo.webp" alt="Andrey Rondón" width="42" height="51" decoding="async" />
+      </a>
+      <div class="direct-drum-top-actions">
+        <button type="button" class="direct-drum-btn" data-direct-studio>
+          Estudio 3D
+        </button>
+        <button type="button" class="direct-drum-btn" data-direct-sound aria-pressed="false">
+          Sonido [ON]
+        </button>
+      </div>
+    </div>
+
+    <div class="direct-drum-mid">
+      <a
+        href={PROJECTS[0]?.externalUrl ?? `/proyectos/${PROJECTS[0]?.slug}`}
+        class="direct-drum-project-meta"
+        data-direct-project-link
+      >
+        <h2 class="direct-drum-title" data-direct-title>
+          {PROJECTS[0]?.title}
+        </h2>
+        <span class="direct-drum-year" data-direct-year>
+          {PROJECTS[0]?.year}
+        </span>
+      </a>
+      <div class="direct-drum-spacer" aria-hidden="true"></div>
+      <a href="/sobre-mi" class="direct-drum-about">
+        <span class="direct-drum-about-label">
+          sobre mí
+          <svg class="direct-drum-about-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path
+              d="M6 3.5L10.5 8L6 12.5"
+              stroke="currentColor"
+              stroke-width="1.3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
+      </a>
+    </div>
+
+    <div class="direct-drum-bottom">
+      <a
+        href={PROFILE.whatsappUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="direct-drum-phone"
+        aria-label={`WhatsApp: ${PROFILE.phone}`}
+      >
+        {PROFILE.phone}
+      </a>
+      <div class="direct-drum-progress" aria-live="polite">
+        <span data-direct-index>01</span>
+        <span class="direct-drum-track">
+          <span class="direct-drum-thumb" data-direct-thumb></span>
+        </span>
+        <span>{String(PROJECT_COUNT).padStart(2, "0")}</span>
+      </div>
+      <button
+        type="button"
+        class="direct-drum-btn direct-drum-email"
+        data-direct-email
+        aria-label={`Copiar correo: ${PROFILE.email}`}
+      >
+        <span data-direct-email-text>{PROFILE.email.toUpperCase()}</span>
+      </button>
+    </div>
+  </div>
 
   <div
     class="drum-viewport"
