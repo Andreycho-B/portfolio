@@ -1,0 +1,162 @@
+.studio-direct-btn {
+  display: none;
+}
+
+html.has-custom-cursor .studio-direct-btn {
+  cursor: none;
+}
+
+.projects-lens-section[data-stage-mode="direct"] .studio-direct-btn {
+  display: none;
+}
+
+.projects-lens-section[data-stage-mode="studio"] .studio-direct-btn {
+  position: fixed;
+  top: max(20px, env(safe-area-inset-top));
+  right: calc(max(22px, env(safe-area-inset-right)) + 54px);
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 6px;
+  border: none;
+  background: transparent;
+  font-family: var(--font-text);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.92);
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.projects-lens-section[data-stage-mode="studio"] .studio-direct-btn:hover,
+.projects-lens-section[data-stage-mode="studio"] .studio-direct-btn:focus-visible {
+  opacity: 0.72;
+}
+
+.projects-lens-section[data-stage-mode="studio"].has-live-portal .studio-direct-btn {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .direct-drum-mid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding: var(--space-xs) 0;
+  }
+
+  .direct-drum-spacer {
+    display: none;
+  }
+
+  .direct-drum-project-meta {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: var(--space-xs);
+    max-width: 100%;
+  }
+
+  .direct-drum-title {
+    font-size: clamp(2.4rem, 8vw, 3.2rem);
+  }
+
+  .direct-drum-year {
+    position: static;
+    margin-top: 0;
+  }
+
+  .direct-drum-about {
+    align-self: flex-end;
+    font-size: clamp(1.5rem, 4.6vw, 2rem);
+    min-height: 44px;
+  }
+
+  .direct-drum-btn,
+  .direct-drum-logo {
+    min-height: 44px;
+  }
+
+  .direct-drum-bottom .direct-drum-phone,
+  .direct-drum-bottom .direct-drum-email {
+    display: none;
+  }
+
+  .direct-drum-bottom {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 360px) {
+  .direct-drum-top-actions {
+    gap: 10px;
+  }
+
+  .direct-drum-btn {
+    font-size: 0.68rem;
+  }
+}
+
+@media (max-height: 560px) and (min-width: 480px) {
+  .direct-drum-mid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: 1fr;
+    gap: 0;
+    padding: 0;
+  }
+
+  .direct-drum-spacer {
+    display: block;
+    min-width: 34vw;
+  }
+
+  .direct-drum-project-meta {
+    grid-column: 1;
+    align-self: start;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: var(--space-xs);
+    max-width: 240px;
+  }
+
+  .direct-drum-title {
+    font-size: clamp(1.9rem, 3.4vw, 2.6rem);
+  }
+
+  .direct-drum-year {
+    position: static;
+    margin-top: 0;
+    font-size: var(--text-xs);
+  }
+
+  .direct-drum-about {
+    grid-column: 3;
+    align-self: center;
+    font-size: clamp(1.35rem, 2.6vw, 1.9rem);
+    min-height: 44px;
+  }
+
+  .direct-drum-logo img {
+    height: 28px;
+  }
+
+  .direct-drum-bottom {
+    display: flex;
+    justify-content: space-between;
+    font-size: clamp(0.68rem, 2.2vw, var(--text-xs));
+  }
+
+  .direct-drum-bottom .direct-drum-phone,
+  .direct-drum-bottom .direct-drum-email {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

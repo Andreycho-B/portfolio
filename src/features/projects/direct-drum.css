@@ -1,0 +1,200 @@
+.projects-lens-section[data-stage-mode="direct"] .studio-sound-btn,
+.projects-lens-section[data-stage-mode="direct"] .studio-entry-hint {
+  display: none;
+}
+
+.direct-drum-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(var(--container-padding) + env(safe-area-inset-top))
+    calc(var(--container-padding) + env(safe-area-inset-right))
+    calc(var(--container-padding) + env(safe-area-inset-bottom))
+    calc(var(--container-padding) + env(safe-area-inset-left));
+  pointer-events: none;
+  mix-blend-mode: difference;
+  color: #ffffff;
+}
+
+.direct-drum-overlay[hidden] {
+  display: none;
+}
+
+.direct-drum-top,
+.direct-drum-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  gap: 16px;
+}
+
+.direct-drum-logo {
+  display: inline-flex;
+  align-items: center;
+  pointer-events: auto;
+  text-decoration: none;
+}
+
+.direct-drum-logo img {
+  height: clamp(28px, 3.2vw, 40px);
+  width: auto;
+  filter: brightness(0) invert(1);
+  will-change: transform;
+}
+
+.direct-drum-top-actions {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2vw, 24px);
+  pointer-events: auto;
+}
+
+.direct-drum-btn {
+  pointer-events: auto;
+  background: transparent;
+  border: none;
+  padding: 0.25rem 0.4rem;
+  font-family: var(--font-text);
+  font-size: var(--text-xs);
+  letter-spacing: var(--ls-metadata);
+  text-transform: uppercase;
+  color: #ffffff;
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity var(--dur-fast) var(--ease-base);
+}
+
+.direct-drum-btn [data-direct-email-text] {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+.direct-drum-btn:hover,
+.direct-drum-btn:focus-visible {
+  opacity: 0.6;
+}
+
+.direct-drum-btn:focus-visible,
+.direct-drum-project-meta:focus-visible,
+.direct-drum-about:focus-visible,
+.direct-drum-logo:focus-visible {
+  outline: 1px solid #ffffff;
+  outline-offset: 4px;
+}
+
+.direct-drum-mid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.direct-drum-project-meta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 460px;
+  pointer-events: auto;
+  text-decoration: none;
+  color: #ffffff;
+}
+
+.direct-drum-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(3.2rem, 5.2vw, 5.6rem);
+  font-weight: var(--weight-black);
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.direct-drum-year {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: var(--space-2xs);
+  font-family: var(--font-text);
+  font-size: var(--text-sm);
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.direct-drum-spacer {
+  min-width: 34vw;
+}
+
+.direct-drum-about {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  pointer-events: auto;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 3.2vw, 3.6rem);
+  font-weight: var(--weight-black);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  text-transform: lowercase;
+  color: #ffffff;
+  text-decoration: none;
+  transition: opacity var(--dur-fast) var(--ease-base);
+}
+
+.direct-drum-about:hover,
+.direct-drum-about:focus-visible {
+  opacity: 0.7;
+}
+
+.direct-drum-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-family: var(--font-text);
+  font-size: var(--text-xs);
+  letter-spacing: var(--ls-metadata);
+  color: rgba(255, 255, 255, 0.78);
+}
+.direct-drum-track {
+  position: relative;
+  width: 64px;
+  height: 1px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.3);
+}
+.direct-drum-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: #ffffff;
+  transition: transform var(--dur-fast) var(--ease-fast);
+}
+
+.direct-drum-phone {
+  pointer-events: auto;
+  text-decoration: none;
+  font-family: var(--font-text);
+  font-size: var(--text-xs);
+  letter-spacing: var(--ls-metadata);
+  color: #ffffff;
+}
+html.has-custom-cursor .direct-drum-btn,
+html.has-custom-cursor .direct-drum-phone,
+html.has-custom-cursor .direct-drum-project-meta,
+html.has-custom-cursor .direct-drum-about,
+html.has-custom-cursor .direct-drum-logo {
+  cursor: none;
+}

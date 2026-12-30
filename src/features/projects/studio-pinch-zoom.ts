@@ -13,7 +13,7 @@ const TRACKPAD_PINCH_GAIN = 0.0085;
 const MAX_WHEEL_ZOOM_STEP = 0.32;
 
 export const STUDIO_IGNORE_SURFACE_SEL =
-  "[data-studio-tv-portal], [data-studio-sound-toggle], [data-studio-back-btn]";
+  "[data-studio-tv-portal], [data-studio-sound-toggle], [data-studio-back-btn], [data-studio-direct-btn]";
 
 export const normStudioXY = (x: number, y: number): readonly [number, number] => [
   (x / Math.max(1, innerWidth)) * 2 - 1,

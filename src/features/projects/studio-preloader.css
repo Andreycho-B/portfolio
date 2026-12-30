@@ -22,7 +22,7 @@
   background-size: 180px 180px;
 }
 
-html.skip-consent .studio-preloader:not([data-dismissed="true"]),
+html.skip-consent:not(.direct-mode) .studio-preloader:not([data-dismissed="true"]),
 .studio-preloader[data-active="true"]:not([data-dismissed="true"]) {
   display: grid;
 }
