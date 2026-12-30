@@ -26,13 +26,14 @@ export const resetNodesToIntro = (nodes: MorphicNodes): void => {
     nodes.cyanTopNode?.setAttribute("dy", `-${nodes.shiftY}`);
     nodes.cyanBottomNode?.setAttribute("dx", `${(nodes.shiftX * 0.3).toFixed(2)}`);
     nodes.cyanBottomNode?.setAttribute("dy", `${(nodes.shiftY * 0.7).toFixed(2)}`);
-  } else {
-    nodes.cyanTopNode?.setAttribute("dx", "0");
-    nodes.cyanTopNode?.setAttribute("dy", "0");
-    nodes.cyanBottomNode?.setAttribute("dx", "0");
-    nodes.cyanBottomNode?.setAttribute("dy", "0");
+    nodes.element.style.filter = `url(#${nodes.filterId})`;
+    return;
   }
-  nodes.element.style.filter = `url(#${nodes.filterId})`;
+  nodes.cyanTopNode?.setAttribute("dx", "0");
+  nodes.cyanTopNode?.setAttribute("dy", "0");
+  nodes.cyanBottomNode?.setAttribute("dx", "0");
+  nodes.cyanBottomNode?.setAttribute("dy", "0");
+  nodes.element.style.filter = "blur(6px)";
 };
 
 export const createRevealTimeline = (
@@ -62,6 +63,16 @@ export const createRevealTimeline = (
   let prevMatrix = "";
   const timeline = gsap.timeline({ onComplete });
   const fadeDur = Math.min(0.7, duration * 0.4);
+
+  if (isWhite) {
+    timeline.fromTo(
+      element,
+      { opacity: 0, filter: "blur(6px)" },
+      { opacity: 1, filter: "blur(0px)", duration, ease: "power3.out" },
+      0,
+    );
+    return timeline;
+  }
 
   timeline.fromTo(
     element,

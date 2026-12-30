@@ -20,6 +20,7 @@ const playMorphicSequence = (nodes: MorphicNodes): void => {
       wrapMutantWord(nodes.element, nodes.mutateWord);
     }
     if (finalRole === "final") {
+      nodes.element.dataset.morphicRole = "final";
       nodes.element.style.color = "#ffffff";
     }
     nodes.element.style.opacity = "1";
@@ -77,6 +78,7 @@ const playMorphicSequence = (nodes: MorphicNodes): void => {
         ? "0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0 0"
         : "0 0 0 0 0   0 0 0 0 0.8   0 0 0 0 1   0 0 0 0.95 0",
     );
+    nodes.element.dataset.morphicRole = currentRole;
     nodes.element.style.color = isPhraseWhite ? "#ffffff" : "var(--color-fg, #1a1714)";
     resetNodesToIntro(nodes);
 

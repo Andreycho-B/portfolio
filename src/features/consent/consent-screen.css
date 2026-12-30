@@ -34,7 +34,10 @@ html.skip-consent .consent-container {
   line-height: var(--lh-heading);
   letter-spacing: var(--ls-tighter);
   color: var(--color-fg);
-  transition: color var(--dur-base) var(--ease-base);
+}
+.consent-container[data-backdrop-active="true"] .morphic-text,
+.consent-container .morphic-text[data-morphic-role="final"] {
+  color: #ffffff;
 }
 .consent-prompt,
 .consent-actions {
