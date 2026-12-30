@@ -21,10 +21,6 @@ interface ProfileData {
     readonly country: string;
     readonly countryCode: string;
   };
-  readonly education: {
-    readonly institution: string;
-    readonly degree: string;
-  };
   readonly socials: {
     readonly github: SocialLink;
     readonly linkedin: SocialLink;
@@ -40,7 +36,7 @@ export const PROFILE: ProfileData = {
   alternateNames: ["Andrey Rondón", "Andreycho-B"],
   role: "Desarrollador Web Fullstack y Frontend Creativo",
   bioShort:
-    "Andrey Rondón es desarrollador web full-stack y frontend creativo en Duitama, Boyacá, Colombia. Tecnólogo ADSO (SENA) especializado en desarrollo web a medida, e-commerce, PWA, Astro, Three.js, WebGL, TypeScript, Go y PostgreSQL.",
+    "Andrey Rondón es desarrollador web fullstack y frontend creativo en Duitama, Boyacá, Colombia. Especializado en desarrollo web a medida, e-commerce, PWA, Astro, Three.js, WebGL, TypeScript, Go y PostgreSQL.",
   bioLong:
     "Andrey Rondón, desarrollador web full-stack y frontend creativo en Duitama, Boyacá, Colombia. E-commerce, PWA, Astro, Three.js, TypeScript, Go y PostgreSQL.",
   siteUrl: "https://www.andreyrondon.dev",
@@ -52,10 +48,6 @@ export const PROFILE: ProfileData = {
     region: "Boyacá",
     country: "Colombia",
     countryCode: "CO",
-  },
-  education: {
-    institution: "Servicio Nacional de Aprendizaje (SENA)",
-    degree: "Tecnólogo en Análisis y Desarrollo de Software (ADSO)",
   },
   socials: {
     github: {

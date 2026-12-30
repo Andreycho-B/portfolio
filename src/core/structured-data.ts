@@ -58,10 +58,6 @@ export const buildBaseSchemaGraph = (lang: string): readonly SchemaNode[] => {
       telephone: PROFILE.phone,
       image: defaultImage,
       sameAs: SAME_AS_URLS,
-      alumniOf: {
-        "@type": "EducationalOrganization",
-        name: PROFILE.education.institution,
-      },
       address: POSTAL_ADDRESS,
       homeLocation: {
         "@type": "Place",

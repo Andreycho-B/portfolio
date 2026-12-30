@@ -1,14 +1,13 @@
 # Andrey Rondón — Desarrollador Web Fullstack y Frontend Creativo
 
-> Portafolio oficial de Andrey Ernesto Rondón Corredor (Andrey Rondón / Andreycho-B), desarrollador web full-stack, frontend creativo y Tecnólogo en Análisis y Desarrollo de Software (ADSO - SENA), radicado en Duitama, Boyacá, Colombia. Disponible para proyectos en Duitama, Boyacá, Colombia y de forma remota.
+> Portafolio oficial de Andrey Ernesto Rondón Corredor (Andrey Rondón / Andreycho-B), desarrollador web fullstack y frontend creativo radicado en Duitama, Boyacá, Colombia. Disponible para proyectos en Duitama, Boyacá, Colombia y de forma remota.
 
 ## Identidad y servicios
 
 - **Nombre completo:** Andrey Ernesto Rondón Corredor (Andrey Rondón)
 - **Rol:** Desarrollador Web Fullstack y Frontend Creativo
 - **Ubicación:** Duitama, Boyacá, Colombia (presencial en la región y remoto)
-- **Formación:** Tecnólogo en Análisis y Desarrollo de Software (ADSO), Servicio Nacional de Aprendizaje (SENA)
-- **Servicios:** Desarrollo web full-stack a medida, tiendas e-commerce y aplicaciones web progresivas (PWA), experiencias web interactivas 3D con Three.js y WebGL, arquitectura backend concurrente con Go/Node.js/PostgreSQL, y diseño e ingeniería frontend UI/UX.
+- **Servicios:** Desarrollo web fullstack a medida, tiendas e-commerce y aplicaciones web progresivas (PWA), experiencias web interactivas 3D con Three.js y WebGL, arquitectura backend concurrente con Go/Node.js/PostgreSQL, y diseño e ingeniería frontend UI/UX.
 - **Stack principal:** TypeScript, Go (Chi v5), PostgreSQL 16, SQLC, Astro, Svelte 5, Angular 21, NestJS 11, Tailwind CSS, PWA, Three.js, WebGL, GSAP, Docker, WebSockets, Server-Sent Events (SSE), Argon2id.
 
 ## Páginas principales
