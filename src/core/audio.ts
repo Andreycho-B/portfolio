@@ -32,7 +32,6 @@ const hasUserGesture = (): boolean =>
   typeof navigator === "undefined" ||
   !("userActivation" in navigator) ||
   navigator.userActivation.hasBeenActive;
-
 class ProceduralAudioEngine implements AudioEngineContract {
   private mode: AudioMode = "uninitialized";
   private audioContext: AudioContext | null = null;
@@ -175,6 +174,9 @@ class ProceduralAudioEngine implements AudioEngineContract {
       triggerHapticDetent(8);
     }
     dispatchTactileSynthesis(this.audioContext, this.masterGain, type);
+  }
+  public triggerProximityAura(intensity = 1.0): void {
+    if (!this.isMuted() && this.audioContext) this.ambientHandle?.triggerProximityAura?.(intensity);
   }
   public triggerChairBreath(action: ChairBreathAction): void {
     dispatchChairBreath(action, this.audioContext, this.masterGain, this.isMuted());

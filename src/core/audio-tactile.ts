@@ -153,6 +153,31 @@ const synthesizeCrtPowerSwitch = (
   };
 };
 
+export const synthesizeJellyPop = (ctx: AudioContext, destination: GainNode): void => {
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(220, now);
+  osc.frequency.exponentialRampToValueAtTime(50, now + 0.08);
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(320, now);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(0.09, now + 0.003);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+  osc.connect(filter);
+  filter.connect(gain);
+  gain.connect(destination);
+  osc.start(now);
+  osc.stop(now + 0.085);
+  osc.onended = () => {
+    osc.disconnect();
+    filter.disconnect();
+    gain.disconnect();
+  };
+};
+
 export const dispatchTactileSynthesis = (
   ctx: AudioContext,
   destination: GainNode,
@@ -160,6 +185,7 @@ export const dispatchTactileSynthesis = (
 ): void => {
   if (dispatchStudioSfx(ctx, destination, type)) return;
   if (type === "click") synthesizeIosSelectionClick(ctx, destination);
+  else if (type === "jelly_pop") synthesizeJellyPop(ctx, destination);
   else if (type === "crt_glass_tap") synthesizeCrtGlassTap(ctx, destination);
   else if (type === "crt_power_on" || type === "crt_power_off") {
     synthesizeCrtPowerSwitch(ctx, destination, type === "crt_power_on");
