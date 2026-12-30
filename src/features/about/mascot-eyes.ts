@@ -11,6 +11,7 @@ export interface MascotEyesController {
   readonly blink: (doubleBlink?: boolean) => void;
   readonly wink: (which?: "left" | "right") => void;
   readonly resetGaze: (instant?: boolean) => void;
+  readonly setExternalGaze: (normX: number, normY: number) => void;
   readonly setScrollVelocity: (velocity: number) => void;
   readonly destroy: () => void;
 }
@@ -86,11 +87,8 @@ export const initMascotEyes = (options: MascotEyesOptions): MascotEyesController
   let pendingClientX = 0;
   let pendingClientY = 0;
 
-  const flushGaze = (): void => {
-    pointerRafId = null;
+  const applyGaze = (normX: number, normY: number): void => {
     if (isDestroyed || prefersReduced) return;
-    const normX = (pendingClientX / Math.max(1, window.innerWidth)) * 2 - 1;
-    const normY = (pendingClientY / Math.max(1, window.innerHeight)) * 2 - 1;
     gsap.to(eyes, {
       x: normX * 5.2 + saccadeOffsetX,
       y: normY * 4.6 + saccadeOffsetY,
@@ -98,6 +96,13 @@ export const initMascotEyes = (options: MascotEyesOptions): MascotEyesController
       ease: "power2.out",
       overwrite: "auto",
     });
+  };
+  const flushGaze = (): void => {
+    pointerRafId = null;
+    applyGaze(
+      (pendingClientX / Math.max(1, window.innerWidth)) * 2 - 1,
+      (pendingClientY / Math.max(1, window.innerHeight)) * 2 - 1,
+    );
   };
 
   const handlePointerMove = (e: PointerEvent): void => {
@@ -187,5 +192,5 @@ export const initMascotEyes = (options: MascotEyesOptions): MascotEyesController
     gsap.killTweensOf(pupils);
   };
 
-  return { blink, wink, resetGaze, setScrollVelocity, destroy };
+  return { blink, wink, resetGaze, setExternalGaze: applyGaze, setScrollVelocity, destroy };
 };

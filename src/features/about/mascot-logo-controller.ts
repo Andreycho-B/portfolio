@@ -1,6 +1,7 @@
 import { gsap } from "gsap";
 import type Lenis from "lenis";
 import { initMascotEyes, type MascotEyesController } from "./mascot-eyes";
+import { initMascotGyroscope } from "./mascot-gyroscope";
 
 interface MascotLogoHandle {
   readonly cleanup: () => void;
@@ -14,16 +15,14 @@ export const initMascotLogo = (lenis: Lenis | null): MascotLogoHandle | null => 
   const prefersReduced =
     typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  let eyesController: MascotEyesController | undefined;
-  const leftEye = document.querySelector<SVGElement>("#mascot-eye-left");
-  const rightEye = document.querySelector<SVGElement>("#mascot-eye-right");
-  if (leftEye && rightEye) {
-    eyesController = initMascotEyes({
-      leftEye,
-      rightEye,
-      interactiveZone: logoEl,
-    });
-  }
+  const [leftEye, rightEye] = [
+    document.querySelector<SVGElement>("#mascot-eye-left"),
+    document.querySelector<SVGElement>("#mascot-eye-right"),
+  ];
+  const eyesController: MascotEyesController | undefined =
+    leftEye && rightEye
+      ? initMascotEyes({ leftEye, rightEye, interactiveZone: logoEl })
+      : undefined;
 
   if (prefersReduced) {
     return { cleanup: () => eyesController?.destroy(), triggerBlink: () => {} };
@@ -85,20 +84,8 @@ export const initMascotLogo = (lenis: Lenis | null): MascotLogoHandle | null => 
     });
   };
 
-  const flushPointerMove = (): void => {
-    pointerRafId = null;
-    const now = performance.now();
-    const dt = Math.max(now - lastTimestamp, 16);
-    lastTimestamp = now;
-
-    const [dx, dy] = [pendingX - lastClientX, pendingY - lastClientY];
-    [lastClientX, lastClientY] = [pendingX, pendingY];
-    const velocityX = Math.max(Math.min(dx / dt, 2.5), -2.5);
-    const velocityY = Math.max(Math.min(dy / dt, 2.5), -2.5);
-    const normX = (pendingX / Math.max(1, window.innerWidth)) * 2 - 1;
-    const normY = -(pendingY / Math.max(1, window.innerHeight)) * 2 + 1;
+  const applyPose = (normX: number, normY: number, velocityX: number, velocityY: number): void => {
     const stretchFactor = Math.min(Math.hypot(velocityX, velocityY) * 0.02, 0.05);
-
     gsap.to(logoEl, {
       rotateY: normX * 22,
       rotateX: normY * 18,
@@ -120,16 +107,32 @@ export const initMascotLogo = (lenis: Lenis | null): MascotLogoHandle | null => 
         });
       },
     });
+  };
+  const flushPointerMove = (): void => {
+    pointerRafId = null;
+    const now = performance.now();
+    const dt = Math.max(now - lastTimestamp, 16);
+    lastTimestamp = now;
+    const [dx, dy] = [pendingX - lastClientX, pendingY - lastClientY];
+    [lastClientX, lastClientY] = [pendingX, pendingY];
+    const velocityX = Math.max(Math.min(dx / dt, 2.5), -2.5);
+    const velocityY = Math.max(Math.min(dy / dt, 2.5), -2.5);
+    const normX = (pendingX / Math.max(1, window.innerWidth)) * 2 - 1;
+    const normY = -(pendingY / Math.max(1, window.innerHeight)) * 2 + 1;
+    applyPose(normX, normY, velocityX, velocityY);
     clearIdleTimer();
     idleResetTimer = window.setTimeout(() => resetPose(false), 1100);
   };
+  const cleanupGyro = initMascotGyroscope(({ normX, normY, velocityX, velocityY }) => {
+    applyPose(normX, normY, velocityX, velocityY);
+    eyesController?.setExternalGaze(normX, -normY);
+  });
 
   const handlePointerMove = (e: PointerEvent): void => {
     if (e.pointerType !== "mouse") return;
     [pendingX, pendingY] = [e.clientX, e.clientY];
     if (pointerRafId === null) pointerRafId = requestAnimationFrame(flushPointerMove);
   };
-
   const handlePointerLeave = (): void => resetPose(false);
   const handleInstantReset = (): void => resetPose(true);
   window.addEventListener("pointermove", handlePointerMove, { passive: true });
@@ -185,6 +188,7 @@ export const initMascotLogo = (lenis: Lenis | null): MascotLogoHandle | null => 
       window.removeEventListener("blur", handlePointerLeave);
       window.removeEventListener("studio-tv:reset-pose", handleInstantReset);
       unbindScroll();
+      cleanupGyro?.();
       floatTween.kill();
       gsap.killTweensOf(logoEl);
       eyesController?.destroy();
